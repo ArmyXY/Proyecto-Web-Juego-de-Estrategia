@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Prototipo Estrategia - Cola Secuencial e Investigación</title>
+    <link rel="stylesheet" href="css/estilos.css" />
+</head>
+
+<body>
+    <div id="app-layout" class="layout">
+        <main class="mapa-contenedor">
+            <div class="barra-superior-mapa">
+                <div>
+                    <h1 id="titulo-mapa-principal">Mapa Estratégico — Pelotones y Caminos</h1>
+                    <p id="ayuda-mapa-principal" class="ayuda-mapa">
+                        Selecciona un pelotón en el mapa o en la pestaña Tropas, despliega en un punto principal o mueve
+                        por caminos.
+                    </p>
+                </div>
+                <button id="btn-toggle-panel" class="btn btn-fantasma btn-pequeno" type="button">
+                    Ocultar panel
+                </button>
+            </div>
+
+            <!-- Barra general de recursos compartida entre ambos mapas -->
+            <div id="barra-recursos-compartidos" class="barra-recursos" aria-label="Recursos del jugador">
+                <div class="recurso-chip">
+                    <span class="recurso-label">Dinero</span>
+                    <div class="recurso-valores">
+                        <strong id="rec-dinero">0</strong>
+                        <span id="rec-dinero-turno" class="recurso-turno">+0 x turno</span>
+                    </div>
+                </div>
+                <div class="recurso-chip">
+                    <span class="recurso-label">Investigación</span>
+                    <div class="recurso-valores">
+                        <strong id="rec-investigacion">0</strong>
+                        <span id="rec-investigacion-turno" class="recurso-turno">+0 x turno</span>
+                    </div>
+                </div>
+                <div class="recurso-chip">
+                    <span class="recurso-label">Materiales comunes</span>
+                    <div class="recurso-valores">
+                        <strong id="rec-materiales">0</strong>
+                        <span id="rec-materiales-turno" class="recurso-turno">+0 x turno</span>
+                    </div>
+                </div>
+                <div class="recurso-chip">
+                    <span class="recurso-label">Efectivos</span>
+                    <div class="recurso-valores">
+                        <strong id="rec-efectivos">0</strong>
+                        <span id="rec-efectivos-turno" class="recurso-turno">+0 x turno</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pestañas de modo de mapa -->
+            <div class="tabs-mapa" role="tablist" aria-label="Modo de mapa">
+                <button id="tab-mapa-conquista" class="tab-btn activa" type="button" role="tab" aria-selected="true">
+                    Mapa de Conquista
+                </button>
+                <button id="tab-mapa-base" class="tab-btn" type="button" role="tab" aria-selected="false">
+                    Mapa de Base
+                </button>
+            </div>
+
+            <div class="escena-y-combate">
+                <svg id="mapa-svg" viewBox="0 0 1600 980" aria-label="Mapa de regiones, caminos y pelotones">
+                    <defs>
+                        <filter id="tinte-jugador" x="-20%" y="-20%" width="140%" height="140%"
+                            color-interpolation-filters="sRGB">
+                            <feMorphology in="SourceAlpha" operator="dilate" radius="0.9" result="dilatado" />
+                            <feFlood flood-color="#0b0f17" result="negro" />
+                            <feComposite in="negro" in2="dilatado" operator="in" result="contorno" />
+                            <feColorMatrix in="SourceGraphic" type="matrix" values="
+                0.18 0 0 0 0.10
+                0.45 0 0 0 0.25
+                0.95 0 0 0 0.20
+                0    0 0 1 0" result="tintado" />
+                            <feMerge>
+                                <feMergeNode in="contorno" />
+                                <feMergeNode in="tintado" />
+                            </feMerge>
+                        </filter>
+
+                        <filter id="tinte-rival" x="-20%" y="-20%" width="140%" height="140%"
+                            color-interpolation-filters="sRGB">
+                            <feMorphology in="SourceAlpha" operator="dilate" radius="0.9" result="dilatado" />
+                            <feFlood flood-color="#0b0f17" result="negro" />
+                            <feComposite in="negro" in2="dilatado" operator="in" result="contorno" />
+                            <feColorMatrix in="SourceGraphic" type="matrix" values="
+                0.95 0 0 0 0.20
+                0.22 0 0 0 0.05
+                0.22 0 0 0 0.05
+                0    0 0 1 0" result="tintado" />
+                            <feMerge>
+                                <feMergeNode in="contorno" />
+                                <feMergeNode in="tintado" />
+                            </feMerge>
+                        </filter>
+
+                        <filter id="tinte-neutral" x="-20%" y="-20%" width="140%" height="140%"
+                            color-interpolation-filters="sRGB">
+                            <feMorphology in="SourceAlpha" operator="dilate" radius="0.9" result="dilatado" />
+                            <feFlood flood-color="#0b0f17" result="negro" />
+                            <feComposite in="negro" in2="dilatado" operator="in" result="contorno" />
+                            <feColorMatrix in="SourceGraphic" type="matrix" values="
+                0.55 0 0 0 0.12
+                0.58 0 0 0 0.12
+                0.64 0 0 0 0.12
+                0    0 0 1 0" result="tintado" />
+                            <feMerge>
+                                <feMergeNode in="contorno" />
+                                <feMergeNode in="tintado" />
+                            </feMerge>
+                        </filter>
+                    </defs>
+
+                    <g id="capa-regiones"></g>
+                    <g id="capa-caminos"></g>
+                    <g id="capa-puntos"></g>
+                    <g id="capa-tropas"></g>
+                    <g id="capa-etiquetas"></g>
+                </svg>
+
+                <svg id="mapa-base-svg" class="oculto" viewBox="0 0 900 540" aria-label="Mapa de base y construcciones">
+                    <g id="base-capa-regiones"></g>
+                    <g id="base-capa-conexiones"></g>
+                    <g id="base-capa-construcciones"></g>
+                    <g id="base-capa-etiquetas"></g>
+                </svg>
+
+                <svg id="mapa-investigacion-svg" class="oculto" viewBox="0 0 900 540"
+                    aria-label="Mapa de investigación">
+                    <g id="inv-capa-conexiones"></g>
+                    <g id="inv-capa-nodos"></g>
+                    <g id="inv-capa-etiquetas"></g>
+                </svg>
+
+                <section id="pantalla-combate" class="pantalla-combate oculto" aria-label="Detalle del combate">
+                    <div class="combate-cabecera">
+                        <div>
+                            <h2 id="combate-titulo">Combate</h2>
+                            <p id="combate-subtitulo" class="texto-suave"></p>
+                        </div>
+                        <button id="btn-cerrar-combate" class="btn btn-fantasma btn-pequeno" type="button">
+                            Cerrar
+                        </button>
+                    </div>
+
+                    <div class="combate-columnas">
+                        <div class="combate-bando">
+                            <h3>Atacantes</h3>
+                            <div id="combate-atacantes" class="combate-lista"></div>
+                        </div>
+
+                        <div class="combate-bando">
+                            <h3>Defensores</h3>
+                            <div id="combate-defensores" class="combate-lista"></div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+
+        <aside id="panel-lateral" class="columna-menus">
+            <div id="tabs-menus-conquista" class="tabs-cabecera" role="tablist" aria-label="Menús del juego">
+                <button id="tab-estado" class="tab-btn activa" type="button" role="tab" aria-selected="true"
+                    data-tab="estado">
+                    Estado
+                </button>
+                <button id="tab-tropas" class="tab-btn" type="button" role="tab" aria-selected="false"
+                    data-tab="tropas">
+                    Tropas
+                </button>
+            </div>
+
+            <div id="cabecera-menu-base" class="cabecera-base-panel oculto">
+                <h3>Estado de la Base</h3>
+            </div>
+
+            <div id="menu-investigacion" class="panel-menu oculto" aria-label="Menú de investigación">
+                <h3>Investigación</h3>
+                <div id="detalle-nodo-investigacion">
+                    <p class="texto-suave">Selecciona un nodo en el mapa de investigación.</p>
+                </div>
+                <button id="btn-investigar-nodo" class="btn" type="button" disabled>
+                    Investigar
+                </button>
+                <button id="btn-volver-base-investigacion" class="btn btn-fantasma" type="button">
+                    Volver al Mapa de Base
+                </button>
+            </div>
+
+            <section id="panel-tab-estado" class="panel-menu" role="tabpanel" aria-labelledby="tab-estado">
+                <div class="resumen-global">
+                    <p><strong>Ciclos transcurridos:</strong> <span id="ciclos-contador">0</span></p>
+                </div>
+
+                <div id="estado-modo-conquista" class="cuerpo-modo">
+                    <hr />
+
+                    <section class="bloque-panel">
+                        <h3>Región</h3>
+                        <div id="detalle-region"></div>
+                    </section>
+
+                    <hr />
+
+                    <section class="bloque-panel">
+                        <h3>Ciudad / Punto de interés</h3>
+                        <div id="detalle-punto">
+                            <p class="texto-suave">Selecciona un punto en el mapa.</p>
+                        </div>
+                    </section>
+                </div>
+
+                <div id="estado-modo-base" class="cuerpo-modo oculto">
+                    <hr />
+
+                    <section class="bloque-panel">
+                        <h3>Zona</h3>
+                        <div id="detalle-zona-base"></div>
+                    </section>
+
+                    <hr />
+
+                    <section class="bloque-panel">
+                        <h3>Construcción</h3>
+                        <div id="detalle-construccion-base">
+                            <p class="texto-suave">Selecciona una construcción en el mapa de base.</p>
+                        </div>
+                        <button id="btn-construir-base" class="btn btn-secundario" type="button" disabled>
+                            Construir
+                        </button>
+                        <button id="btn-ver-investigacion" class="btn oculto" type="button">
+                            Ver mapa de investigación
+                        </button>
+                    </section>
+
+                    <div id="bloque-cuartel-entrenamiento" class="bloque-panel oculto">
+                        <hr />
+                        <h3>Cola de entrenamiento (Cuartel de Mando)</h3>
+                        <div id="lista-cola-entrenamiento" class="lista-cola"></div>
+                        <button id="btn-abrir-menu-entrenamiento" class="btn" type="button" disabled>
+                            Menú de Entrenamiento
+                        </button>
+
+                        <div id="apartado-menu-entrenamiento" class="apartado-entrenamiento oculto">
+                            <div class="cabecera-apartado-entrenamiento">
+                                <h4>Unidades disponibles</h4>
+                                <button id="btn-cerrar-menu-entrenamiento" class="btn btn-fantasma btn-pequeno"
+                                    type="button">
+                                    Cerrar
+                                </button>
+                            </div>
+                            <div id="lista-unidades-entrenamiento" class="lista-unidades-entrenamiento"></div>
+                        </div>
+                    </div>
+
+                    <div id="bloque-fabrica-armamento" class="bloque-seccion oculto">
+                        <h4>Fábrica de Armamento Ligero</h4>
+                        <div id="resumen-almacen-fabricacion" class="texto-suave"></div>
+                        <button id="btn-abrir-menu-fabricacion" class="btn" type="button">
+                            Menú de Fabricación
+                        </button>
+
+                        <div id="apartado-menu-fabricacion" class="apartado-entrenamiento oculto">
+                            <div class="cabecera-apartado-entrenamiento">
+                                <h4>Objetos a fabricar</h4>
+                                <button id="btn-cerrar-menu-fabricacion" class="btn btn-fantasma btn-pequeno" type="button">
+                                    Cerrar
+                                </button>
+                            </div>
+                            <div id="lista-objetos-fabricacion"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="panel-tab-tropas" class="panel-menu oculto" role="tabpanel" aria-labelledby="tab-tropas">
+                <h3>Pelotones (en mapa y sin desplegar)</h3>
+                <div id="lista-pelotones" class="lista-pelotones"></div>
+
+                <div class="acciones-tropa">
+                    <button id="btn-desplegar-principal" class="btn btn-secundario" type="button" disabled>
+                        Desplegar en principal
+                    </button>
+                    <button id="btn-seleccionar-ciudad" class="btn btn-fantasma btn-pequeno" type="button" disabled>
+                        Seleccionar todos en ciudad
+                    </button>
+                    <button id="btn-modo-mover" class="btn" type="button" disabled>
+                        Mover este pelotón
+                    </button>
+                    <button id="btn-cancelar-mover" class="btn btn-fantasma" type="button" disabled>
+                        Cancelar
+                    </button>
+                </div>
+            </section>
+
+            <div id="mensaje-estado" class="mensaje-estado"></div>
+        </aside>
+    </div>
+
+    <div id="fondo-ficha-objeto" class="fondo-modal-ficha oculto"></div>
+    <aside id="tarjeta-info-objeto" class="ficha-dosier oculto" role="dialog" aria-modal="true"
+        aria-label="Ficha de equipo" aria-live="polite">
+        <div class="ficha-dosier-cabecera">
+            <span class="ficha-dosier-sello">FICHA DE EQUIPO</span>
+            <button id="btn-cerrar-ficha-objeto" class="ficha-btn-cerrar" type="button"
+                aria-label="Cerrar ficha">✕</button>
+        </div>
+        <div id="contenido-ficha-objeto"></div>
+    </aside>
+
+    <div id="fondo-ficha-unidad" class="fondo-modal-ficha oculto"></div>
+    <aside id="tarjeta-info-unidad" class="ficha-dosier oculto" role="dialog" aria-modal="true"
+        aria-label="Ficha de unidad" aria-live="polite">
+        <div class="ficha-dosier-cabecera">
+            <span class="ficha-dosier-sello">FICHA DE UNIDAD</span>
+            <button id="btn-cerrar-ficha-unidad" class="ficha-btn-cerrar" type="button"
+                aria-label="Cerrar ficha">✕</button>
+        </div>
+        <div id="contenido-ficha-unidad"></div>
+    </aside>
+
+    <script src="js/datos_unidades.js"></script>
+    <script src="js/datos_tecnologia.js"></script>
+    <script src="js/datos_base.js"></script>
+    <script src="js/datos_ciudades.js"></script>
+    <script src="js/datos_fabricacion.js"></script>
+    <script src="js/datos.js"></script>
+    <script src="js/mapa.js"></script>
+    <script src="js/juego.js"></script>
+</body>
+
+</html>
