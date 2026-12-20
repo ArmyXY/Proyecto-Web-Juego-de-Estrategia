@@ -36,7 +36,7 @@ const BASE_INICIAL = {
         {
             id: "zona_investigacion",
             nombre: "Zona de Investigación",
-            proposito: "Gran Archivo (+1 Investigación/turno)",
+            proposito: "Laboratorio Principal (+1 Investigación/turno)",
             puntosPoligono: "470,45 850,45 850,255 470,255",
             etiquetaPos: { x: 660, y: 72 }
         },
@@ -95,7 +95,7 @@ const BASE_INICIAL = {
         {
             id: "b_inv_prin",
             zonaId: "zona_investigacion",
-            nombre: "Gran Archivo",
+            nombre: "Laboratorio Principal",
             tipo: "principal",
             propietario: "jugador",
             construido: true,

@@ -44,13 +44,37 @@ const INVESTIGACION_INICIAL = {
             imagen: "resources/inf_unit.png",
             x: 720,
             y: 270
+        },
+        {
+            id: "inv_entrenamiento_apoyo",
+            nombre: "Entrenamiento de Apoyo",
+            tipo: "secundario",
+            investigado: false,
+            costeInvestigacion: 15,
+            requiere: ["inv_profesionalismo"],
+            imagen: "resources/secundario.png",
+            x: 990,
+            y: 270
+        },
+        {
+            id: "inv_infanteria_apoyo_combate",
+            nombre: "Infanteria de Apoyo de Combate",
+            tipo: "principal",
+            investigado: false,
+            costeInvestigacion: 25,
+            requiere: ["inv_entrenamiento_apoyo"],
+            imagen: "resources/cs_unit.png",
+            x: 1260,
+            y: 270
         }
     ],
     conexiones: [
         ["inv_inicio", "inv_entrenamiento"],
         ["inv_inicio", "inv_disciplina"],
         ["inv_entrenamiento", "inv_profesionalismo"],
-        ["inv_disciplina", "inv_profesionalismo"]
+        ["inv_disciplina", "inv_profesionalismo"],
+        ["inv_profesionalismo", "inv_entrenamiento_apoyo"],
+        ["inv_entrenamiento_apoyo", "inv_infanteria_apoyo_combate"]
     ]
 };
 
