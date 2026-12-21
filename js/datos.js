@@ -14,7 +14,8 @@ const ESTADO_INICIAL = {
     },
     inventario: {
         equipo_infanteria_1900: 0,
-        equipo_infanteria_1914: 0
+        equipo_infanteria_1914: 0,
+        equipo_apoyo_1914: 0
     },
     colaEntrenamiento: [],
     puntoSeleccionadoId: "mal_n_auki",

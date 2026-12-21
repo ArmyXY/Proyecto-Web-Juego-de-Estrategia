@@ -22,6 +22,7 @@ const TIPOS_UNIDAD = {
         velocidad: 1,
         requiereEquipo: "equipo_infanteria_1914",
         equipoPorEfectivo: 1,
+        requiereTecnologia: "inv_profesionalismo",
         imagen: "resources/platoon.png",
         imagenTarjeta: "resources/infanteria1914_rec.jpg",
         resumen: "Unidades movilizadas con equipo estándar de 1914. Útiles para realizar ataques, capturar puntos y defenderlos.",
@@ -46,6 +47,27 @@ const TIPOS_UNIDAD = {
         imagenTarjeta: "resources/milicia_rec.jpg",
         resumen: "Unidades movilizadas con equipo estándar de 1900. Útiles para guarnición, presión inicial y desgaste.",
         notas: "Requiere 1 unidad de Equipo de Infantería Modelo 1900 por efectivo."
+    },
+    peloton_apoyo: {
+        id: "peloton_apoyo",
+        nombre: "Pelotón de Apoyo",
+        etiquetaTipo: "Infantería de apoyo",
+        codigo: "APY-1914",
+        categoria: "Fuerza de apoyo de combate",
+        costeDinero: 50,
+        efectivosBase: 30,
+        ataqueBase: 6,
+        defensaBase: 3,
+        perforacion: 3,
+        blindaje: 1,
+        velocidad: 1,
+        requiereEquipo: "equipo_apoyo_1914",
+        equipoPorEfectivo: 1,
+        requiereTecnologia: "inv_infanteria_apoyo_combate",
+        imagen: "resources/cs_platoon.png",
+        imagenTarjeta: "resources/infanteria1914_rec.jpg",
+        resumen: "Unidades especializadas en fuego de apoyo y ruptura de blindajes ligeros.",
+        notas: "Requiere 1 unidad de Equipo de Apoyo de Combate por efectivo."
     }
 };
 

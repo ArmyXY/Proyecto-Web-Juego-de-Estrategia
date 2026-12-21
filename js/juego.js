@@ -12,6 +12,7 @@ const estado = structuredClone(ESTADO_INICIAL);
 estado.inventario = {
     equipo_infanteria_1900: 0,
     equipo_infanteria_1914: 0,
+    equipo_apoyo_1914: 0,
     ...(estado.inventario || {})
 };
 estado.tropasSeleccionadasIds = Array.isArray(estado.tropasSeleccionadasIds)
@@ -255,6 +256,15 @@ function formatearNombrePeloton(propietario) {
     estado.contadoresPeloton[propietario] = numero + 1;
     const bandoTexto = ETIQUETA_BANDO[propietario] || "Neutral";
     return `${numero} Pelotón de ${bandoTexto}`;
+}
+
+function unidadCumpleRequisitosTecnologia(modelo) {
+    if (!modelo || !modelo.requiereTecnologia) return true;
+    if (typeof estaTecnologiaInvestigada === "function") {
+        return estaTecnologiaInvestigada(invEstado, modelo.requiereTecnologia);
+    }
+    const nodo = obtenerNodoInvestigacion(modelo.requiereTecnologia);
+    return Boolean(nodo && nodo.investigado);
 }
 
 function obtenerLocalizacionTexto(tropa) {
@@ -656,13 +666,17 @@ function entrenarPelotonEnCuartel(tipoUnidadId = "peloton_irregular") {
     const cuartel = obtenerConstruccionBase("b_ent_prin");
     if (!cuartel || !cuartel.construido) return;
 
-    if (tipoUnidadId === "peloton_infanteria" && !tieneProfesionalismoInvestigado()) {
-        estado.mensaje = "Debes investigar Profesionalismo para entrenar Pelotón de Infantería.";
+    const modelo = obtenerTipoUnidad(tipoUnidadId);
+
+    if (!unidadCumpleRequisitosTecnologia(modelo)) {
+        const nombreTec =
+            obtenerNodoInvestigacion(modelo.requiereTecnologia)?.nombre ||
+            modelo.requiereTecnologia;
+        estado.mensaje = `Debes investigar ${nombreTec} para entrenar ${modelo.nombre || modelo.id}.`;
         actualizarUI();
         return;
     }
 
-    const modelo = obtenerTipoUnidad(tipoUnidadId);
     const costeDinero = modelo.costeDinero ?? 15;
     const costeEfectivos = modelo.efectivosBase ?? 40;
     const equipoId = modelo.requiereEquipo || null;
@@ -790,7 +804,11 @@ function fabricarObjetoArmamento(objetoId, cantidadSolicitada = null) {
     if (!objeto) return;
 
     if (!objetoEstaDesbloqueado(objeto)) {
-        estado.mensaje = `Debes investigar Profesionalismo para fabricar ${objeto.nombre}.`;
+        const nombreTec =
+            obtenerNodoInvestigacion(objeto.requiereTecnologia)?.nombre ||
+            objeto.requiereTecnologia ||
+            "la tecnología requerida";
+        estado.mensaje = `Debes investigar ${nombreTec} para fabricar ${objeto.nombre}.`;
         actualizarUI();
         return;
     }
@@ -1387,18 +1405,14 @@ function renderizarFichaUnidad() {
 function renderizarUnidadesEntrenamiento(cuartelConstruido) {
     if (!elListaUnidadesEntrenamiento) return;
 
-    const profesionalismoListo = tieneProfesionalismoInvestigado();
     const tiposBase =
         typeof obtenerTiposUnidadDisponibles === "function"
             ? obtenerTiposUnidadDisponibles()
             : Object.values(TIPOS_UNIDAD);
 
-    const tiposVisibles = tiposBase.filter((unidad) => {
-        if (unidad.id === "peloton_infanteria" && !profesionalismoListo) {
-            return false;
-        }
-        return true;
-    });
+    const tiposVisibles = tiposBase.filter((unidad) =>
+        unidadCumpleRequisitosTecnologia(unidad)
+    );
 
     if (tiposVisibles.length === 0) {
         elListaUnidadesEntrenamiento.innerHTML = `<p class="texto-suave">No hay unidades disponibles.</p>`;
